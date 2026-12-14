@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server-Status</title>
+<style>
+  :root {
+    --bg: #14201a;
+    --panel: #1d2e25;
+    --line: #2f4a3b;
+    --text: #e8f0ea;
+    --muted: #93a99b;
+    --on: #6fdc8c;
+    --off: #e5736b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex;
+    align-items: center; justify-content: center; padding: 20px;
+    background: var(--bg); color: var(--text);
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  }
+  main {
+    width: 100%; max-width: 420px; background: var(--panel);
+    border: 2px solid var(--line); border-radius: 6px; padding: 28px;
+  }
+  h1 { margin: 0 0 4px; font-size: 1.4rem; }
+  .ip { color: var(--muted); margin: 0 0 24px; font-family: Consolas, monospace; }
+  .status { display: flex; align-items: center; gap: 10px; font-size: 1.6rem; font-weight: bold; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--muted); }
+  .on .dot { background: var(--on); }
+  .off .dot { background: var(--off); }
+  .on .label { color: var(--on); }
+  .off .label { color: var(--off); }
+  .info { margin: 18px 0 0; color: var(--muted); }
+  .info strong { color: var(--text); }
+  ul { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  li { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; }
+  button {
+    margin-top: 22px; background: none; color: var(--text);
+    border: 1px solid var(--line); border-radius: 4px; padding: 8px 14px; cursor: pointer;
+    font: inherit;
+  }
+  button:hover, button:focus-visible { border-color: var(--on); outline: none; }
+  .stand { margin: 14px 0 0; font-size: .85rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Minecraft-Server</h1>
+  <p class="ip" id="ip">178.18.251.193</p>
+  <div class="status" id="status"><span class="dot"></span><span class="label">Lade ...</span></div>
+  <p class="info" id="players"></p>
+  <p class="info" id="version"></p>
+  <ul id="list"></ul>
+  <button id="copy" type="button">IP kopieren</button>
+  <p class="stand" id="stand"></p>
+</main>
+<script>
+  // Falls dein Server nicht auf Port 25565 läuft, hier z. B. "178.18.251.193:25566" eintragen
+  var SERVER = "178.18.251.193";
+
+  function setStatus(online, text) {
+    var s = document.getElementById("status");
+    s.className = "status " + (online ? "on" : "off");
+    s.querySelector(".label").textContent = text;
+  }
+
+  async function laden() {
+    try {
+      var r = await fetch("https://api.mcsrvstat.us/3/" + SERVER);
+      var d = await r.json();
+      var list = document.getElementById("list");
+      list.innerHTML = "";
+      if (d.online) {
+        setStatus(true, "Online");
+        document.getElementById("players").innerHTML =
+          "Spieler online: <strong>" + d.players.online + " / " + d.players.max + "</strong>";
+        document.getElementById("version").innerHTML =
+          "Version: <strong>" + (d.version || "unbekannt") + "</strong>";
+        (d.players.list || []).forEach(function (p) {
+          var li = document.createElement("li");
+          li.textContent = p.name;
+          list.appendChild(li);
+        });
+      } else {
+        setStatus(false, "Offline");
+        document.getElementById("players").textContent = "";
+        document.getElementById("version").textContent = "";
+      }
+      document.getElementById("stand").textContent =
+        "Aktualisiert um " + new Date().toLocaleTimeString("de-DE");
+    } catch (e) {
+      setStatus(false, "Status nicht abrufbar");
+    }
+  }
+
+  document.getElementById("copy").addEventListener("click", function () {
+    var b = this;
+    navigator.clipboard.writeText(SERVER).then(function () {
+      b.textContent = "Kopiert";
+      setTimeout(function () { b.textContent = "IP kopieren"; }, 1500);
+    });
+  });
+
+  laden();
+  setInterval(laden, 30000);
+</script>
+</body>
+</html>
